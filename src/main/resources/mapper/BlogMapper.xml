@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.jia.springboot1.mapper.BlogMapper">
+    <!--void add(Blog blog);-->
+    <insert id="add">
+        INSERT INTO blog (title,type_id,image,content)
+        VALUES (#{title}, #{typeId}, #{image}, #{content})
+    </insert>
+
+    <!--void deleteById(Integer id);-->
+    <delete id="deleteById">
+        DELETE FROM blog WHERE id = #{id}
+    </delete>
+
+    <!--void deleteByIds(Integer[] ids); 一条 SQL 批量删除-->
+    <delete id="deleteByIds">
+        DELETE FROM blog WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!--List<Blog> list(BlogQuery blogQuery);
+      name like '%z%'
+    -->
+    <select id="list" resultType="Blog">
+        SELECT * FROM blog
+        <where>
+            <if test="title!=null and title!='' ">
+                AND title LIKE concat('%', #{title}, '%')
+            </if>
+        </where>
+    </select>
+    <!--List<BlogTypeCount> selectBlogTypeCount();-->
+    <select id="selectBlogTypeCount" resultType="BlogTypeCount">
+        SELECT bt.`name`,count(*) as value
+        FROM blog AS b INNER JOIN blog_type as bt
+        ON b.type_id=bt.id
+        GROUP BY b.type_id
+    </select>
+</mapper>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.jia.springboot1.mapper.UserMapper">
+    <!--void add(User user); 密码在 Service 层已哈希后传入-->
+    <insert id="add">
+        INSERT INTO user (name,password,email,phone,image)
+        VALUES (#{name}, #{password}, #{email}, #{phone},#{image})
+    </insert>
+    <!--void deleteById(Integer id);-->
+    <delete id="deleteById">
+        DELETE FROM user WHERE id = #{id}
+    </delete>
+
+    <!--void deleteByIds(Integer[] ids); 一条 SQL 批量删除-->
+    <delete id="deleteByIds">
+        DELETE FROM user WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!--List<User> list(UserQuery userQuery); 显式列名，不查 password，避免密码哈希随列表接口返回前端-->
+    <select id="list" resultType="User">
+        SELECT id, name, nick_name, email, phone, image, status, role, deleted, gmt_create, gmt_modified FROM user
+        <where>
+            <if test="name!=null and name!='' ">
+                AND name LIKE concat('%', #{name}, '%')
+            </if>
+            <if test="email!=null and email!='' ">
+                AND email LIKE concat('%', #{email}, '%')
+            </if>
+        </where>
+    </select>
+
+    <!--User selectByName(String name); 登录专用，含密码列，校验逻辑在 Service 层-->
+    <select id="selectByName" resultType="com.jia.springboot1.pojo.User">
+        SELECT id, name, password, nick_name, email, phone, image, status, role, deleted, gmt_create, gmt_modified
+        FROM user WHERE name = #{name}
+    </select>
+
+    <!--void updatePassword(Integer id, String password);-->
+    <update id="updatePassword">
+        UPDATE user SET password = #{password} WHERE id = #{id}
+    </update>
+</mapper>
