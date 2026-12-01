@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org/">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <div th:replace="header::common"></div>
+</head>
+<body>
+<div class="demoTable">
+    博客标题：
+    <div class="layui-inline">
+        <input class="layui-input" name="title" id="titleId" autocomplete="off">
+    </div>
+    <button class="layui-btn" data-type="reload">搜索</button>
+</div>
+
+<table class="layui-hide" id="test" lay-filter="test"></table>
+
+<!--右侧单元格工具条-->
+<script type="text/html" id="barDemo">
+    <a class="layui-btn layui-btn-xs" lay-event="content">详情</a>
+    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="del">删除</a>
+</script>
+
+<script type="text/html" id="toolbarDemo">
+    <div class="layui-btn-container">
+        <button class="layui-btn layui-btn-sm" lay-event="add">添加</button>
+        <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="deleteAll">批量删除</button>
+    </div>
+</script>
+
+<script type="text/html" id="imageTemplet">
+    <img src="/pic/{{d.image}}"/>
+</script>
+
+<script>
+    layui.use('table', function(){
+        var table = layui.table;
+
+        //https://layui.dev/2.7/static/json/table/blog.json?page=1&limit=10
+        // http://localhost:8080/blog/list?page=1&limit=10&name=zhangsan&email=shsdh
+        table.render({
+            elem: '#test'
+            ,toolbar: '#toolbarDemo'
+            ,url:'/blog/list'
+            ,cols: [
+                [
+                    {type:'checkbox', fixed: 'left'}
+                    ,{field:'id', title: 'ID', sort: true, fixed: 'left'}
+                    ,{field:'title', title: '博客标题'}
+                    ,{field:'typeId', title: '博客分类'}
+                    ,{field:'image', title: '博客封面', templet: '#imageTemplet'}
+                    ,{field:'content', title: '博客内容',escape:false}
+                    ,{fixed: 'right', title:'操作', toolbar: '#barDemo'}
+                ]
+            ]
+            ,page: true
+            ,id: 'tableId'
+        });
+
+        var $ = layui.$, active = {
+            reload: function(){
+                //执行重载
+                table.reload('tableId', {
+                    page: {
+                        curr: 1 //重新从第 1 页开始
+                    }
+                    ,where: {
+                        title: $('#titleId').val()
+                    }
+                });
+            }
+        };
+
+        $('.demoTable .layui-btn').on('click', function(){
+            var type = $(this).data('type');
+            active[type] ? active[type].call(this) : '';
+        });
+
+        // 工具栏事件
+        table.on('toolbar(test)', function(obj){
+            var id = obj.config.id;
+            var checkStatus = table.checkStatus(id);
+            var othis = lay(this);
+            switch(obj.event){
+                case 'add':
+                    layer.open({
+                        type: 2,
+                        area: ['650px', '450px'],
+                        area: ['900px', '600px'],
+                        content: '/blog/toAdd'
+                    });
+                    break;
+                case 'deleteAll':
+                    var data = checkStatus.data;
+                    //[{'id':1001,'name':'zhansgan'},{'id':1002,'name':'lisi'}]
+                    var array = new Array();
+                    for (var i = 0; i < data.length; i++) {
+                        //data[i] : {'id':1001,'name':'zhansgan'}
+                        array.push(data[i].id);
+                    }
+                    // [1001, 1002]
+                    var ids = array.join(',');// '1001,1002'
+                    layer.confirm('真的删除行么', function(index){
+                        $.post(
+                            '/blog/deleteAll', //后台地址
+                            {'ids': ids},    //传递数据
+                            function (result) { //回调函数
+                                console.log(result);
+                                if (result.ok) {
+                                    mylayer.okMsg(result.msg);
+                                    //刷新表格，查询最新的数据
+                                    table.reload('tableId');
+                                } else {
+                                    mylayer.errorMsg(result.msg);
+                                }
+                            },
+                            'json'              //服务器返回数据是json格式
+                        );
+                    });
+                    break;
+                case 'LAYTABLE_TIPS':
+                    layer.alert('Table for layui-v'+ layui.v);
+                    break;
+            };
+        });
+
+        //触发单元格工具事件
+        table.on('tool(test)', function(obj){ // 双击 toolDouble
+            var data = obj.data;
+            //console.log(obj)
+            if(obj.event === 'del'){
+                layer.confirm('真的删除行么', function(index){
+                    //发送ajax请求
+                    $.post(
+                        '/blog/deleteById', //后台地址
+                        {'id': data.id},    //传递数据
+                        function (result) { //回调函数
+                            //{}  [{},{}]
+                            //{code: 0, msg: '删除成功', data: null, ok: true}
+                            console.log(result);
+                            if (result.ok) {
+                                mylayer.okMsg(result.msg);
+                                //刷新表格，查询最新的数据
+                                table.reload('tableId');
+                            } else {
+                                mylayer.errorMsg(result.msg);
+                            }
+                        },
+                        'json'              //服务器返回数据是json格式
+                    );
+
+                });
+            } else if(obj.event === 'edit'){
+                layer.open({
+                    title: '编辑',
+                    type: 1,
+                    area: ['80%','80%'],
+                    content: '<div style="padding: 16px;">自定义表单元素</div>'
+                });
+            } else if (obj.event === 'content') {
+                layer.open({
+                    type: 1,
+                    area: ['1000px', '450px'],
+                    content: data.content
+                });
+            }
+        });
+    });
+</script>
+
+</body>
+</html>
